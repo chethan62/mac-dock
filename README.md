@@ -62,7 +62,8 @@ size defaults to the Plasma standard medium, 32).
 - Right-click window menus use Plasma's `PlasmaExtras.Menu` (Open New Window,
   Pin/Unpin from Dock, Minimize/Restore, Maximize/Restore, Full Screen, Close).
 - Drag icons to reorder (launcher order persists to the `launchers` config).
-- Fluent/Win11-style motion: animated hover plate behind the icon under the
-  cursor, press-scale feedback, and eased indicator pill/dot transitions.
+- Fluent/Win11-style hover states: a rounded hover plate behind the icon under
+  the cursor, press-scale feedback, and an active-window indicator pill/dot
+  (all instant, no animations).
 
 License: MIT (see LICENSE).

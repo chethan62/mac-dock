@@ -159,7 +159,7 @@ PlasmoidItem {
 
     // ---------------------------------------------------------- representation
     preferredRepresentation: compactRepresentation
-    fullRepresentation: compactRepresentation
+    fullRepresentation: Item { implicitWidth: 1; implicitHeight: 1 }
     compactRepresentation: Item {
         id: dock
         implicitWidth: row.implicitWidth + Kirigami.Units.smallSpacing * 2
@@ -173,7 +173,11 @@ PlasmoidItem {
         Layout.minimumHeight: implicitHeight
         Layout.preferredHeight: implicitHeight
 
-        RowLayout {
+        // Fixed-width Row: magnification is a per-cell scale transform, so the
+        // applet's width never changes while hovering and a centred "fit" panel
+        // cannot resize/recentre under the pointer (that feedback loop hung
+        // plasmashell when transitions were removed).
+        Row {
             id: row
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
@@ -206,14 +210,12 @@ PlasmoidItem {
                         && root.cursorX >= row.x + cell.x && root.cursorX <= row.x + cell.x + cell.width
                     readonly property bool held: root.pressing && root.pressRow === cell.taskIndex && !root.dragMoved
 
-                    Layout.preferredWidth: root.base * cell.sc
-                    Layout.preferredHeight: root.base * cell.sc
-                    Layout.alignment: Qt.AlignBottom
-                    scale: cell.held ? 0.92 : 1
+                    width: root.base
+                    height: root.base
+                    transformOrigin: Item.Bottom
+                    scale: cell.sc * (cell.held ? 0.92 : 1)
+                    z: cell.sc
 
-                    Behavior on scale { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
-                    Behavior on Layout.preferredWidth { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
-                    Behavior on Layout.preferredHeight { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
 
                     // Fluent hover plate behind the hovered icon
                     Rectangle {
@@ -222,14 +224,12 @@ PlasmoidItem {
                         radius: 8
                         color: Kirigami.Theme.textColor
                         opacity: cell.hovered && !cell.held ? 0.10 : 0
-                        Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
                     }
                     Kirigami.Icon {
                         anchors.fill: parent
                         anchors.bottomMargin: 6
                         source: model.decoration || "application-x-executable"
                         opacity: cell.isMinimized ? 0.55 : (root.dragRow === cell.taskIndex ? 0.7 : 1)
-                        Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
                     }
                     // Running-window indicator (dot) / active window (pill)
                     Rectangle {
@@ -242,8 +242,6 @@ PlasmoidItem {
                         radius: 1.5
                         color: Kirigami.Theme.highlightColor
                         opacity: cell.isActive ? 1 : (cell.hovered ? 0.85 : 0.65)
-                        Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                        Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
                     }
                 }
             }
@@ -255,13 +253,20 @@ PlasmoidItem {
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
             function cellAt(x, y) {
+                let best = null;
+                let bestSc = -1;
                 for (let i = 0; i < cells.count; i++) {
                     const c = cells.itemAt(i);
                     if (!c) continue;
                     const p = c.mapToItem(dock, 0, 0);
-                    if (x >= p.x && x <= p.x + c.width && y >= p.y) return c;
+                    const w = c.width * c.scale;
+                    const h = c.height * c.scale;
+                    if (x >= p.x && x <= p.x + w && y >= p.y && y <= p.y + h && c.sc > bestSc) {
+                        best = c;
+                        bestSc = c.sc;
+                    }
                 }
-                return null;
+                return best;
             }
             function updateHover(x, y) {
                 const c = cellAt(x, y);

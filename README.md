@@ -64,6 +64,7 @@ size defaults to the Plasma standard medium, 32).
 - Drag icons to reorder (launcher order persists to the `launchers` config).
 - Fluent/Win11-style hover states: a rounded hover plate behind the icon under
   the cursor, press-scale feedback, and an active-window indicator pill/dot
-  (all instant, no animations).
+  (all instant, no animations). Hover magnification resizes the icon instead
+  of scaling it, so icons stay vector-sharp at any zoom level.
 
 License: MIT (see LICENSE).

@@ -173,9 +173,9 @@ PlasmoidItem {
                 const c = cells.itemAt(i);
                 if (!c) continue;
                 const p = c.mapToItem(dock, 0, 0);
-                const w = c.width * c.scale;
-                const h = c.height * c.scale;
-                if (x >= p.x && x <= p.x + w && y >= p.y && y <= p.y + h && c.sc > bestSc) {
+                const h = c.height * c.sc;   // icon grows upward from the cell bottom
+                if (x >= p.x && x <= p.x + c.width
+                        && y >= p.y + c.height - h && y <= p.y + c.height && c.sc > bestSc) {
                     best = c;
                     bestSc = c.sc;
                 }
@@ -255,24 +255,34 @@ PlasmoidItem {
                         && root.cursorX >= row.x + cell.x && root.cursorX <= row.x + cell.x + cell.width
                     readonly property bool held: root.pressing && root.pressRow === cell.taskIndex && !root.dragMoved
 
+                    // Crisp magnification: resize the icon instead of scaling the
+                    // item, so Kirigami.Icon re-renders the SVG at the target size
+                    // (a scale transform magnifies the rasterisation -> blurry).
+                    readonly property real eff: cell.sc * (cell.held ? 0.92 : 1)
+                    readonly property real iconSide: Math.round(root.base * cell.eff)
+
                     width: root.base
                     height: root.base
-                    transformOrigin: Item.Bottom
-                    scale: cell.sc * (cell.held ? 0.92 : 1)
                     z: cell.sc
 
-
-                    // Fluent hover plate behind the hovered icon
+                    // Fluent hover plate behind the hovered icon, sized with the icon
                     Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: 2
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 4
+                        width: cell.iconSide + 4
+                        height: width
                         radius: 8
                         color: Kirigami.Theme.textColor
                         opacity: cell.hovered && !cell.held ? 0.10 : 0
+                        visible: opacity > 0
                     }
                     Kirigami.Icon {
-                        anchors.fill: parent
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
                         anchors.bottomMargin: 6
+                        width: cell.iconSide
+                        height: width
                         source: model.decoration || "application-x-executable"
                         opacity: cell.isMinimized ? 0.55 : (root.dragRow === cell.taskIndex ? 0.7 : 1)
                     }

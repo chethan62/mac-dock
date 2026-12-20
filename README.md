@@ -41,6 +41,18 @@ sh build.sh                                                                     
 Then right-click the panel > Add Widgets > **Magic Dock**. If the panel does not
 pick up an install/upgrade: `systemctl --user restart plasma-plasmashell`.
 
+### Uninstall
+
+Remove the widget from the panel first (right-click it > **Remove**), then:
+
+```sh
+kpackagetool6 -t Plasma/Applet -r io.github.chethan62.MacDock
+systemctl --user restart plasma-plasmashell   # only if a stale entry remains in the panel
+```
+
+The source checkout and `releases/*.plasmoid` stay untouched; reinstall anytime with
+`sh install.sh` or `kpackagetool6 -t Plasma/Applet -i releases/io.github.chethan62.MacDock.plasmoid`.
+
 Panels need height >= iconSize * (1 + maxZoom/100) to show the full zoom (icon
 size defaults to the Plasma standard medium, 32).
 

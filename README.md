@@ -21,8 +21,11 @@ minimises it, clicking a minimised app restores it.
 ## Install / build
 
 ```sh
-sh install.sh          # or: kpackagetool6 -t Plasma/Applet -i .
-sh build.sh            # releases/io.github.chethan62.MacDock.plasmoid
+sh install.sh                                                                      # install or upgrade from this checkout
+kpackagetool6 -t Plasma/Applet -i releases/io.github.chethan62.MacDock.plasmoid   # install from a package
+kpackagetool6 -t Plasma/Applet -u releases/io.github.chethan62.MacDock.plasmoid   # upgrade installed
+kpackagetool6 -t Plasma/Applet -r io.github.chethan62.MacDock                     # uninstall
+sh build.sh                                                                        # rebuild releases/*.plasmoid
 ```
 
 Panels need height >= iconSize * (1 + maxZoom/100) to show the full zoom (icon

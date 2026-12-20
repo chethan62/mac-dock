@@ -22,6 +22,7 @@ PlasmoidItem {
     readonly property real spread: Math.max(10, cfg.spread || 90)
 
     property real cursorX: -9999
+    property real cursorY: -1
     property bool hovering: false
     property string hoveredName: ""
     property string hoveredSub: ""
@@ -165,6 +166,50 @@ PlasmoidItem {
         implicitWidth: row.implicitWidth + Kirigami.Units.smallSpacing * 2
         implicitHeight: Math.ceil(base * zoom) + Kirigami.Units.smallSpacing
 
+        function cellAt(x, y) {
+            let best = null;
+            let bestSc = -1;
+            for (let i = 0; i < cells.count; i++) {
+                const c = cells.itemAt(i);
+                if (!c) continue;
+                const p = c.mapToItem(dock, 0, 0);
+                const w = c.width * c.scale;
+                const h = c.height * c.scale;
+                if (x >= p.x && x <= p.x + w && y >= p.y && y <= p.y + h && c.sc > bestSc) {
+                    best = c;
+                    bestSc = c.sc;
+                }
+            }
+            return best;
+        }
+        function updateHover(x, y) {
+            const c = cellAt(x, y);
+            root.hoveredName = c ? c.appName : "";
+            root.hoveredSub = !c ? "" : c.isLauncher ? i18n("Click to launch")
+                : c.isMinimized ? i18n("Minimized")
+                : c.isActive ? i18n("Active window")
+                : i18n("Running");
+        }
+
+        // Keep the tooltip state accurate while the pointer rests on an icon:
+        // a window can become active/minimized/closed without any mouse movement.
+        // The model roles settle a tick after the change signal, so re-read
+        // shortly after a change instead of reading inline.
+        Timer {
+            id: hoverSync
+            interval: 150
+            repeat: false
+            onTriggered: if (root.hovering) updateHover(root.cursorX, root.cursorY)
+        }
+        Connections {
+            target: tasksModel
+            function onDataChanged() { hoverSync.restart(); }
+            function onRowsInserted() { hoverSync.restart(); }
+            function onRowsRemoved() { hoverSync.restart(); }
+            function onLayoutChanged() { hoverSync.restart(); }
+            function onModelReset() { hoverSync.restart(); }
+        }
+
         // Plasma sizes a panel applet from these hints; without them the dock
         // gets the default ~48 px slot and the row is invisible.
         Layout.minimumWidth: implicitWidth
@@ -252,37 +297,15 @@ PlasmoidItem {
             anchors.fill: parent
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-            function cellAt(x, y) {
-                let best = null;
-                let bestSc = -1;
-                for (let i = 0; i < cells.count; i++) {
-                    const c = cells.itemAt(i);
-                    if (!c) continue;
-                    const p = c.mapToItem(dock, 0, 0);
-                    const w = c.width * c.scale;
-                    const h = c.height * c.scale;
-                    if (x >= p.x && x <= p.x + w && y >= p.y && y <= p.y + h && c.sc > bestSc) {
-                        best = c;
-                        bestSc = c.sc;
-                    }
-                }
-                return best;
-            }
-            function updateHover(x, y) {
-                const c = cellAt(x, y);
-                root.hoveredName = c ? c.appName : "";
-                root.hoveredSub = !c ? "" : c.isLauncher ? i18n("Click to launch")
-                    : c.isMinimized ? i18n("Minimized")
-                    : c.isActive ? i18n("Active window")
-                    : i18n("Running");
-            }
             onEntered: {
                 root.hovering = true;
                 root.cursorX = mouseX;
+                root.cursorY = mouseY;
                 updateHover(mouseX, mouseY);
             }
             onExited: {
                 root.hovering = false;
+                root.cursorY = -1;
                 root.hoveredName = "";
                 root.hoveredSub = "";
             }
@@ -297,6 +320,7 @@ PlasmoidItem {
             }
             onPositionChanged: function(mouse) {
                 root.cursorX = mouse.x;
+                root.cursorY = mouse.y;
                 if (!pressed) {
                     updateHover(mouse.x, mouse.y);
                 }

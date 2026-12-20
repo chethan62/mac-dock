@@ -25,15 +25,15 @@ sh install.sh          # or: kpackagetool6 -t Plasma/Applet -i .
 sh build.sh            # releases/io.github.chethan62.MacDock.plasmoid
 ```
 
-Panels need height >= iconSize * (1 + maxZoom/100) to show the full zoom.
-Right-click a dock icon for window actions (Open New Window, Pin/Unpin, Minimize/Restore, Maximize, Full Screen, Close). Drag icons to reorder (persisted for launchers), middle-click opens a new window.
-Icon size defaults to the Plasma standard medium (32); panel height should be >= iconSize * (1 + maxZoom/100).
+Panels need height >= iconSize * (1 + maxZoom/100) to show the full zoom (icon
+size defaults to the Plasma standard medium, 32).
 
 - Shift+click opens a new window of the app; middle-click does too.
 - Hovering an icon shows its app name as a tooltip.
 - Right-click window menus use Plasma's `PlasmaExtras.Menu` (Open New Window,
   Pin/Unpin from Dock, Minimize/Restore, Maximize/Restore, Full Screen, Close).
 - Drag icons to reorder (launcher order persists to the `launchers` config).
-- Icon size defaults to 32 (Plasma medium).
+- Fluent/Win11-style motion: animated hover plate behind the icon under the
+  cursor, press-scale feedback, and eased indicator pill/dot transitions.
 
 License: MIT (see LICENSE).

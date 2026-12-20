@@ -28,6 +28,7 @@ PlasmoidItem {
     // drag reordering state
     property int pressRow: -1
     property int dragRow: -1
+    property bool pressing: false
     property real pressX: 0
     property bool dragMoved: false
     // right-click menu target
@@ -205,20 +206,34 @@ PlasmoidItem {
                     readonly property var launcherUrlNoIcon: model.LauncherUrlWithoutIcon
                     readonly property bool running: !model.IsLauncher
                     readonly property real sc: root.scaleFor(index, ma.mouseX - row.x)
+                    readonly property bool hovered: root.hovering && root.dragRow !== cell.taskIndex
+                        && root.cursorX >= row.x + cell.x && root.cursorX <= row.x + cell.x + cell.width
+                    readonly property bool held: root.pressing && root.pressRow === cell.taskIndex && !root.dragMoved
 
                     Layout.preferredWidth: root.base * cell.sc
                     Layout.preferredHeight: root.base * cell.sc
                     Layout.alignment: Qt.AlignBottom
+                    scale: cell.held ? 0.92 : 1
 
+                    Behavior on scale { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
                     Behavior on Layout.preferredWidth { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
                     Behavior on Layout.preferredHeight { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
 
+                    // Fluent hover plate behind the hovered icon
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: 2
+                        radius: 8
+                        color: Kirigami.Theme.textColor
+                        opacity: cell.hovered && !cell.held ? 0.10 : 0
+                        Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+                    }
                     Kirigami.Icon {
                         anchors.fill: parent
                         anchors.bottomMargin: 6
                         source: model.decoration || "application-x-executable"
                         opacity: cell.isMinimized ? 0.55 : (root.dragRow === cell.taskIndex ? 0.7 : 1)
-                        Behavior on opacity { NumberAnimation { duration: 100 } }
+                        Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
                     }
                     // Running-window indicator (dot) / active window (pill)
                     Rectangle {
@@ -226,12 +241,13 @@ PlasmoidItem {
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: 1
-                        width: cell.isActive ? 12 : 5
+                        width: cell.isActive ? 14 : 5
                         height: 3
                         radius: 1.5
                         color: Kirigami.Theme.highlightColor
-                        opacity: cell.isActive ? 1 : 0.65
-                        Behavior on width { NumberAnimation { duration: 100 } }
+                        opacity: cell.isActive ? 1 : (cell.hovered ? 0.85 : 0.65)
+                        Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                        Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
                     }
                 }
             }
@@ -262,6 +278,7 @@ PlasmoidItem {
                 root.hoveredName = "";
             }
             onPressed: function(mouse) {
+                root.pressing = true;
                 root.pressX = mouse.x;
                 root.pressRow = -1;
                 root.dragRow = -1;
@@ -288,7 +305,8 @@ PlasmoidItem {
                     }
                 }
             }
-            onReleased: { root.dragRow = -1; root.pressRow = -1; }
+            onReleased: { root.pressing = false; root.dragRow = -1; root.pressRow = -1; }
+            onCanceled: { root.pressing = false; root.dragRow = -1; root.pressRow = -1; }
             onClicked: function(mouse) {
                 if (root.dragMoved) { root.dragMoved = false; return; }
                 const c = cellAt(mouse.x, mouse.y);

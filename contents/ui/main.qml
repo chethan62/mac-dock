@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls as QQC
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
@@ -25,6 +24,7 @@ PlasmoidItem {
     property real cursorX: -9999
     property bool hovering: false
     property string hoveredName: ""
+    property string hoveredSub: ""
     // drag reordering state
     property int pressRow: -1
     property int dragRow: -1
@@ -173,10 +173,6 @@ PlasmoidItem {
         Layout.minimumHeight: implicitHeight
         Layout.preferredHeight: implicitHeight
 
-        QQC.ToolTip.visible: ma.containsMouse && root.hoveredName !== ""
-        QQC.ToolTip.delay: 600
-        QQC.ToolTip.text: root.hoveredName
-
         RowLayout {
             id: row
             anchors.horizontalCenter: parent.horizontalCenter
@@ -267,15 +263,23 @@ PlasmoidItem {
                 }
                 return null;
             }
+            function updateHover(x, y) {
+                const c = cellAt(x, y);
+                root.hoveredName = c ? c.appName : "";
+                root.hoveredSub = !c ? "" : c.isLauncher ? i18n("Click to launch")
+                    : c.isMinimized ? i18n("Minimized")
+                    : c.isActive ? i18n("Active window")
+                    : i18n("Running");
+            }
             onEntered: {
                 root.hovering = true;
                 root.cursorX = mouseX;
-                const c = cellAt(mouseX, mouseY);
-                root.hoveredName = c ? c.appName : "";
+                updateHover(mouseX, mouseY);
             }
             onExited: {
                 root.hovering = false;
                 root.hoveredName = "";
+                root.hoveredSub = "";
             }
             onPressed: function(mouse) {
                 root.pressing = true;
@@ -289,8 +293,7 @@ PlasmoidItem {
             onPositionChanged: function(mouse) {
                 root.cursorX = mouse.x;
                 if (!pressed) {
-                    const hc = cellAt(mouse.x, mouse.y);
-                    root.hoveredName = hc ? hc.appName : "";
+                    updateHover(mouse.x, mouse.y);
                 }
                 if (!pressed || root.pressRow < 0) return;
                 if (!root.dragMoved && Math.abs(mouse.x - root.pressX) > 12) {
@@ -324,5 +327,7 @@ PlasmoidItem {
 
     Plasmoid.icon: "preferences-desktop-icons"
     Plasmoid.status: PlasmaCore.Types.ActiveStatus
-    toolTipMainText: i18n("Magic Dock")
+    // Native Plasma tooltip: app name + state for the icon under the cursor.
+    toolTipMainText: root.hoveredName !== "" ? root.hoveredName : i18n("Magic Dock")
+    toolTipSubText: root.hoveredSub
 }

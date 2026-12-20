@@ -57,7 +57,8 @@ Panels need height >= iconSize * (1 + maxZoom/100) to show the full zoom (icon
 size defaults to the Plasma standard medium, 32).
 
 - Shift+click opens a new window of the app; middle-click does too.
-- Hovering an icon shows its app name as a tooltip.
+- Hovering an icon shows a native Plasma tooltip with the app name and its
+  state (`Click to launch` / `Running` / `Active window` / `Minimized`).
 - Right-click window menus use Plasma's `PlasmaExtras.Menu` (Open New Window,
   Pin/Unpin from Dock, Minimize/Restore, Maximize/Restore, Full Screen, Close).
 - Drag icons to reorder (launcher order persists to the `launchers` config).

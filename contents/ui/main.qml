@@ -251,10 +251,10 @@ PlasmoidItem {
                 }
                 return null;
             }
-            onEntered: function(mouse) {
+            onEntered: {
                 root.hovering = true;
                 root.cursorX = mouseX;
-                const c = cellAt(mouse.x, mouse.y);
+                const c = cellAt(mouseX, mouseY);
                 root.hoveredName = c ? c.appName : "";
             }
             onExited: {

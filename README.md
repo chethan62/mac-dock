@@ -1,5 +1,7 @@
 # Magic Dock
 
+![Magic Dock](docs/dock.png)
+
 macOS-style dock applet for KDE Plasma 6 with hover magnification.
 
 - Row of launcher icons; the icon under the cursor zooms and neighbours zoom by a

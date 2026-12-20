@@ -6,7 +6,7 @@ macOS-style dock applet for KDE Plasma 6 with hover magnification.
 
 - Row of launcher icons; the icon under the cursor zooms and neighbours zoom by a
   Gaussian falloff (no overlap with layout reflow), like the macOS dock.
-- Click an icon to launch (`setsid` + shell command).
+- Click an icon to launch; running apps show a dot and the active window a pill.
 - Configure (right-click widget > Configure Magic Dock): launchers JSON, icon size,
   max zoom %, zoom spread (px), spacing.
 
@@ -20,6 +20,16 @@ minimises it, clicking a minimised app restores it.
 
 ## Install / build
 
+From a fresh clone:
+
+```sh
+git clone https://github.com/chethan62/mac-dock.git
+cd mac-dock
+sh install.sh           # installs the widget, or upgrades if already installed
+```
+
+Or drive `kpackagetool6` directly:
+
 ```sh
 sh install.sh                                                                      # install or upgrade from this checkout
 kpackagetool6 -t Plasma/Applet -i releases/io.github.chethan62.MacDock.plasmoid   # install from a package
@@ -27,6 +37,9 @@ kpackagetool6 -t Plasma/Applet -u releases/io.github.chethan62.MacDock.plasmoid 
 kpackagetool6 -t Plasma/Applet -r io.github.chethan62.MacDock                     # uninstall
 sh build.sh                                                                        # rebuild releases/*.plasmoid
 ```
+
+Then right-click the panel > Add Widgets > **Magic Dock**. If the panel does not
+pick up an install/upgrade: `systemctl --user restart plasma-plasmashell`.
 
 Panels need height >= iconSize * (1 + maxZoom/100) to show the full zoom (icon
 size defaults to the Plasma standard medium, 32).

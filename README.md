@@ -54,11 +54,16 @@ The source checkout and `releases/*.plasmoid` stay untouched; reinstall anytime 
 `sh install.sh` or `kpackagetool6 -t Plasma/Applet -i releases/io.github.chethan62.MacDock.plasmoid`.
 
 Panels need height >= iconSize * (1 + maxZoom/100) to show the full zoom (icon
-size defaults to the Plasma standard medium, 32).
+size defaults to the Plasma standard medium, 32). Defaults (`maxZoom` 35,
+`spread` 24, `spacing` 10) are tuned so magnified neighbours never overlap;
+all three are adjustable in the widget settings.
 
 - Shift+click opens a new window of the app; middle-click does too.
 - Hovering an icon shows a native Plasma tooltip with the app name and its
-  state (`Click to launch` / `Running` / `Active window` / `Minimized`).
+  live state (`Click to launch` / `Running` / `Active window` / `Minimized`).
+  The state refreshes while the pointer rests on the icon when windows are
+  activated, minimized or closed; with grouped windows it reads `Active
+  window` if any member is active and `Minimized` only when all are.
 - Right-click window menus use Plasma's `PlasmaExtras.Menu` (Open New Window,
   Pin/Unpin from Dock, Minimize/Restore, Maximize/Restore, Full Screen, Close).
 - Drag icons to reorder (launcher order persists to the `launchers` config).

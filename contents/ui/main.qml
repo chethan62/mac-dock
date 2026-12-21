@@ -353,7 +353,7 @@ PlasmoidItem {
                         height: 3
                         radius: 1.5
                         color: Kirigami.Theme.highlightColor
-                        opacity: cell.isActive ? 1 : (cell.hovered ? 0.85 : 0.65)
+                        opacity: cell.isActive ? 1 : (cell.hovered ? 0.9 : 0.75)
                     }
                 }
             }

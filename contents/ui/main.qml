@@ -34,6 +34,8 @@ PlasmoidItem {
     property bool pressing: false
     property real pressX: 0
     property bool dragMoved: false
+    // keyboard focus index into the dock cells (-1 = none)
+    property int kbIndex: -1
     // right-click menu target
     property var ctx: ({})
     // Last launcher list we wrote to / read from config (avoids caching the
@@ -106,6 +108,32 @@ PlasmoidItem {
         if (newWindow || isLauncher) tasksModel.requestNewInstance(idx);
         else if (isActive) tasksModel.requestToggleMinimized(idx);
         else tasksModel.requestActivate(idx);
+    }
+
+    function moveKb(delta) {
+        const n = tasksModel.count;
+        if (n <= 0) {
+            return;
+        }
+        if (root.kbIndex < 0) {
+            root.kbIndex = delta > 0 ? 0 : n - 1;
+        } else {
+            root.kbIndex = Math.max(0, Math.min(n - 1, root.kbIndex + delta));
+        }
+    }
+
+    function activateKb() {
+        const c = root.kbIndex >= 0 ? cells.itemAt(root.kbIndex) : null;
+        if (c) {
+            root.clickTask(c.taskIndex, c.isLauncher, c.isActive, false);
+        }
+    }
+
+    function openKbMenu() {
+        const c = root.kbIndex >= 0 ? cells.itemAt(root.kbIndex) : null;
+        if (c) {
+            root.openContextMenu(c);
+        }
     }
 
     function openContextMenu(cell) {
@@ -273,6 +301,16 @@ PlasmoidItem {
                     readonly property bool hovered: root.hovering && root.dragRow !== cell.taskIndex
                         && root.cursorX >= row.x + cell.x && root.cursorX <= row.x + cell.x + cell.width
                     readonly property bool held: root.pressing && root.pressRow === cell.taskIndex && !root.dragMoved
+                    readonly property string stateText: cell.isLauncher ? i18n("Click to launch")
+                        : cell.isMinimized ? i18n("Minimized")
+                        : cell.isActive ? i18n("Active window")
+                        : i18n("Running")
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: cell.appName
+                    Accessible.description: cell.stateText
+                    Accessible.focusable: true
+                    Accessible.focused: root.kbIndex === cell.taskIndex
 
                     // Crisp magnification: resize the icon instead of scaling the
                     // item, so Kirigami.Icon re-renders the SVG at the target size
@@ -293,7 +331,7 @@ PlasmoidItem {
                         height: width
                         radius: 8
                         color: Kirigami.Theme.textColor
-                        opacity: cell.hovered && !cell.held ? 0.10 : 0
+                        opacity: (cell.hovered || root.kbIndex === cell.taskIndex) && !cell.held ? 0.10 : 0
                         visible: opacity > 0
                     }
                     Kirigami.Icon {
@@ -325,7 +363,23 @@ PlasmoidItem {
             id: ma
             anchors.fill: parent
             hoverEnabled: true
+            focus: true
+            activeFocusOnTab: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            Accessible.role: Accessible.Button
+            Accessible.name: i18n("Magic Dock")
+            Accessible.focusable: true
+            Keys.onLeftPressed: root.moveKb(-1)
+            Keys.onRightPressed: root.moveKb(1)
+            Keys.onReturnPressed: root.activateKb()
+            Keys.onEnterPressed: root.activateKb()
+            Keys.onSpacePressed: root.activateKb()
+            Keys.onPressed: function(event) {
+                if (event.key === Qt.Key_Menu) {
+                    root.openKbMenu();
+                    event.accepted = true;
+                }
+            }
             onEntered: {
                 root.hovering = true;
                 root.cursorX = mouseX;

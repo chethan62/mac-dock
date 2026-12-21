@@ -73,3 +73,8 @@ all three are adjustable in the widget settings.
   of scaling it, so icons stay vector-sharp at any zoom level.
 
 License: MIT (see LICENSE).
+
+## Translations
+
+All user-visible strings use `i18n()`/`i18np()`. Regenerate the template with
+`sh scripts/extract-i18n.sh` (`po/template.pot`).

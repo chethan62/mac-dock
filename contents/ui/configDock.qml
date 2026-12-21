@@ -26,7 +26,7 @@ KCM.SimpleKCM {
             opacity: 0.7
             font: Kirigami.Theme.smallFont
             wrapMode: Text.Wrap
-            text: i18n('["applications:org.kde.dolphin.desktop", "applications:firefox.desktop"]')
+            text: i18n("[\"applications:org.kde.dolphin.desktop\", \"applications:firefox.desktop\"]")
         }
         QQC2.SpinBox {
             id: iconSize

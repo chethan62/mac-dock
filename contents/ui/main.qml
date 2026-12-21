@@ -12,10 +12,11 @@ PlasmoidItem {
     readonly property var cfg: Plasmoid.configuration
     // Launcher URLs, e.g. ["applications:org.kde.dolphin.desktop", ...]
     readonly property var launcherList: {
-        try {
-            const a = JSON.parse(cfg.launchers || "[]");
-            return Array.isArray(a) ? a.filter(x => typeof x === "string") : [];
-        } catch (e) { return []; }
+        let a = cfg.launchers;
+        if (typeof a === "string") {
+            try { a = JSON.parse(a || "[]"); } catch (e) { a = []; }
+        }
+        return a && a.length !== undefined ? Array.prototype.filter.call(a, x => typeof x === "string") : [];
     }
     readonly property real base: cfg.iconSize || 32
     readonly property real zoom: 1 + Math.max(0, cfg.maxZoom || 0) / 100
@@ -29,11 +30,15 @@ PlasmoidItem {
     // drag reordering state
     property int pressRow: -1
     property int dragRow: -1
+    property bool dragLauncher: false
     property bool pressing: false
     property real pressX: 0
     property bool dragMoved: false
     // right-click menu target
     property var ctx: ({})
+    // Last launcher list we wrote to / read from config (avoids caching the
+    // configuration object in a Connections target).
+    property string savedLaunchers: ""
 
     // Launchers + running windows in one model (what the Icons-only Task Manager
     // builds on): one icon per app, launchInPlace swaps launcher -> task.
@@ -44,19 +49,31 @@ PlasmoidItem {
         sortMode: TaskManager.TasksModel.SortMode.SortManual
         groupMode: TaskManager.TasksModel.GroupMode.GroupApplications
         launchInPlace: true
-        Component.onCompleted: launcherList = root.launcherList
+        Component.onCompleted: {
+            launcherList = root.launcherList;
+            root.savedLaunchers = JSON.stringify(launcherList);
+        }
 
-        // Persist launcher reordering (drag / pin / unpin) back to config.
+        // Persist launcher reordering (drag / pin / unpin) back to config, the
+        // way Plasma's own taskmanager does it.
         onLauncherListChanged: {
             const s = JSON.stringify(launcherList);
-            if (s !== String(root.cfg.launchers || "[]")) root.cfg.launchers = s;
+            if (s !== root.savedLaunchers) {
+                root.savedLaunchers = s;
+                Plasmoid.configuration.launchers = Array.prototype.slice.call(launcherList);
+            }
         }
     }
     Connections {
-        target: root.cfg
+        target: Plasmoid.configuration
         function onLaunchersChanged() {
             const s = JSON.stringify(root.launcherList);
-            if (JSON.stringify(tasksModel.launcherList) !== s) tasksModel.launcherList = root.launcherList;
+            if (s !== root.savedLaunchers) {
+                root.savedLaunchers = s;
+                const l = root.launcherList;
+                if (JSON.stringify(tasksModel.launcherList) !== JSON.stringify(l))
+                    tasksModel.launcherList = l;
+            }
         }
     }
 
@@ -68,15 +85,17 @@ PlasmoidItem {
         return 1 + (zoom - 1) * Math.exp(-(d * d) / (2 * spread * spread));
     }
 
-    function moveDockItem(from, to) {
+    function moveDockItem(from, to, srcLauncher, dstLauncher) {
         if (from === to || from < 0 || to < 0) return;
-        // launcher rows are ordered by the config list, not by TasksModel::move
-        if (from < tasksModel.launcherCount && to < tasksModel.launcherCount) {
-            const l = tasksModel.launcherList.slice();
+        // Launchers are ordered by launcherList (persisted via
+        // onLauncherListChanged), tasks by TasksModel::move. Mixing kinds
+        // isn't supported (launchers stay before running tasks).
+        if (srcLauncher && dstLauncher) {
+            const l = root.launcherList.slice();
             const item = l.splice(from, 1)[0];
             l.splice(to, 0, item);
-            root.cfg.launchers = JSON.stringify(l);
-        } else {
+            tasksModel.launcherList = l;
+        } else if (!srcLauncher && !dstLauncher) {
             tasksModel.move(from, to);
         }
     }
@@ -327,6 +346,7 @@ PlasmoidItem {
                 root.dragMoved = false;
                 const c = cellAt(mouse.x, mouse.y);
                 if (c) root.pressRow = c.taskIndex;
+                root.dragLauncher = c ? c.isLauncher : false;
             }
             onPositionChanged: function(mouse) {
                 root.cursorX = mouse.x;
@@ -342,8 +362,14 @@ PlasmoidItem {
                 if (root.dragMoved) {
                     const c = cellAt(mouse.x, mouse.y);
                     if (c && c.taskIndex !== root.dragRow) {
-                        root.moveDockItem(root.dragRow, c.taskIndex);
-                        root.dragRow = c.taskIndex;
+                        // Reordering recreates the Repeater delegates, so read the
+                        // target values before moving (c is invalid afterwards).
+                        const to = c.taskIndex;
+                        const from = root.dragRow;
+                        const dstL = c.isLauncher;
+                        root.moveDockItem(from, to, root.dragLauncher, dstL);
+                        root.dragRow = to;
+                        root.dragLauncher = dstL;
                     }
                 }
             }

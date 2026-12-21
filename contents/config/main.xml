@@ -2,7 +2,9 @@
 <kcfg xmlns="http://www.kde.org/standards/kcfg/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
   <kcfgfile name=""/>
   <group name="General">
-    <entry name="launchers" type="String"><default>[&quot;applications:systemsettings.desktop&quot;, &quot;applications:org.kde.dolphin.desktop&quot;, &quot;applications:com.system76.CosmicTerm.desktop&quot;, &quot;applications:com.system76.CosmicMonitor.desktop&quot;, &quot;applications:com.stremio.Stremio.desktop&quot;, &quot;applications:firefox.desktop&quot;]</default></entry>
+    <entry name="launchers" type="StringList">
+      <default>applications:systemsettings.desktop,applications:org.kde.dolphin.desktop,applications:com.system76.CosmicTerm.desktop,applications:com.system76.CosmicMonitor.desktop,applications:firefox.desktop</default>
+    </entry>
     <entry name="iconSize" type="Int"><default>32</default></entry>
     <entry name="maxZoom" type="Int"><default>35</default></entry>
     <entry name="spread" type="Int"><default>24</default></entry>
